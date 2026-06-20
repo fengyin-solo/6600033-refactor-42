@@ -37,11 +37,11 @@
       <div class="lg:w-3/4 space-y-4">
         <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
           <h3 class="text-sm font-bold text-slate-400 mb-3">收敛过程</h3>
-          <div ref="convergenceRef" class="w-full rounded" style="height:240px;background:#0f172a;"></div>
+          <LineChart :data="store.convergenceData" height="240px" />
         </div>
         <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
           <h3 class="text-sm font-bold text-slate-400 mb-3">样本分布直方图</h3>
-          <div ref="histogramRef" class="w-full rounded" style="height:220px;background:#0f172a;"></div>
+          <HistogramChart :xAxis="store.histogramData.xAxis" :data="store.histogramData.data" height="220px" />
         </div>
         <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
           <h3 class="text-sm font-bold text-slate-400 mb-3">假设检验 (独立样本 T 检验)</h3>
@@ -69,45 +69,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
-import * as echarts from 'echarts'
+import { ref, onMounted } from 'vue'
 import { useMCStore, SCENARIOS } from './store/mc'
+import LineChart from './components/LineChart.vue'
+import HistogramChart from './components/HistogramChart.vue'
 
 const store = useMCStore()
-const convergenceRef = ref<HTMLDivElement | null>(null)
-const histogramRef = ref<HTMLDivElement | null>(null)
 const group1Input = ref('5.1,4.8,5.3,4.9,5.2,5.0,4.7,5.1,5.4,4.8')
 const group2Input = ref('4.6,4.2,4.9,4.3,4.5,4.7,4.4,4.8,4.1,4.6')
-let convChart: echarts.ECharts | null = null
-let histChart: echarts.ECharts | null = null
-
-function initCharts() {
-  if (convergenceRef.value) convChart = echarts.init(convergenceRef.value, 'dark')
-  if (histogramRef.value) histChart = echarts.init(histogramRef.value, 'dark')
-}
-
-function updateCharts() {
-  if (convChart && store.convergenceData.length > 0) {
-    convChart.setOption({
-      backgroundColor: '#0f172a',
-      grid: { top: 20, bottom: 35, left: 65, right: 20 },
-      xAxis: { type: 'value', axisLabel: { color: '#94a3b8', fontSize: 10 } },
-      yAxis: { type: 'value', axisLabel: { color: '#94a3b8', fontSize: 10 } },
-      series: [{ type: 'line', data: store.convergenceData, smooth: true, lineStyle: { color: '#06b6d4', width: 2 }, areaStyle: { color: 'rgba(6,182,212,0.1)' }, symbol: 'none' }],
-      tooltip: { trigger: 'axis', backgroundColor: '#1e293b', borderColor: '#475569' }
-    })
-  }
-  if (histChart && store.histogramData.xAxis.length > 0) {
-    histChart.setOption({
-      backgroundColor: '#0f172a',
-      grid: { top: 15, bottom: 40, left: 55, right: 15 },
-      xAxis: { type: 'category', data: store.histogramData.xAxis, axisLabel: { color: '#94a3b8', fontSize: 9, rotate: 30 } },
-      yAxis: { type: 'value', axisLabel: { color: '#94a3b8', fontSize: 10 } },
-      series: [{ type: 'bar', data: store.histogramData.data, itemStyle: { color: '#8b5cf6' } }],
-      tooltip: { trigger: 'axis', backgroundColor: '#1e293b', borderColor: '#475569' }
-    })
-  }
-}
 
 function runTest() {
   const g1 = group1Input.value.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n))
@@ -115,6 +84,5 @@ function runTest() {
   if (g1.length > 1 && g2.length > 1) store.runTest(g1, g2)
 }
 
-onMounted(() => { initCharts(); store.runSimulation() })
-watch(() => store.result, () => updateCharts(), { deep: true })
+onMounted(() => { store.runSimulation() })
 </script>
